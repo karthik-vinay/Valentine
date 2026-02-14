@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Valentine Ask</title>
+
+<style>
+  body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #ffe6f0;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .card {
+    background: white;
+    padding: 30px;
+    border-radius: 16px;
+    text-align: center;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    width: 360px;
+    position: relative;
+    z-index: 1;
+  }
+
+  h1 {
+    margin-bottom: 20px;
+  }
+
+  .btn-row {
+    position: relative;
+    height: 90px;
+  }
+
+  button {
+    font-size: 18px;
+    padding: 10px 24px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    position: relative;
+    user-select: none;
+  }
+
+  #yesBtn {
+    background-color: #ff4d88;
+    color: white;
+  }
+
+  #noBtn {
+    background-color: #cccccc;
+    position: absolute;
+  }
+
+  /* Walking legs animation */
+  #noBtn.walking::before,
+  #noBtn.walking::after {
+    content: "";
+    position: absolute;
+    bottom: -12px;
+    width: 6px;
+    height: 14px;
+    background: #555;
+    border-radius: 3px;
+    animation: walk 0.25s infinite alternate;
+  }
+
+  #noBtn.walking::before { left: 6px; }
+  #noBtn.walking::after  { right: 6px; animation-delay: 0.12s; }
+
+  @keyframes walk {
+    from { transform: rotate(25deg); }
+    to   { transform: rotate(-25deg); }
+  }
+
+  #message {
+    margin-top: 15px;
+    font-weight: bold;
+  }
+
+  #hoverMessage {
+    position: absolute;
+    bottom: 15px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-weight: bold;
+    color: #ff3399;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  .falling {
+    position: fixed;
+    top: -40px;
+    pointer-events: none;
+    animation: fall linear forwards;
+  }
+
+  @keyframes fall {
+    to {
+      transform: translateY(110vh) rotate(360deg);
+      opacity: 0;
+    }
+  }
+</style>
+</head>
+
+<body>
+
+<div class="card">
+  <h1>HALLO!<br>Will you be my Valentine?</h1>
+
+  <div class="btn-row" id="btnRow">
+    <button id="yesBtn">Yes</button>
+    <button id="noBtn">No</button>
+  </div>
+
+  <div id="message"></div>
+  <div id="hoverMessage"></div>
+</div>
+
+<script>
+const yesBtn = document.getElementById("yesBtn");
+const noBtn = document.getElementById("noBtn");
+const btnRow = document.getElementById("btnRow");
+const message = document.getElementById("message");
+const hoverMessage = document.getElementById("hoverMessage");
+
+let runInterval = null;
+let confettiInterval = null;
+
+/* Position No button next to Yes on load */
+window.onload = () => {
+  const yesRect = yesBtn.getBoundingClientRect();
+  const rowRect = btnRow.getBoundingClientRect();
+
+  noBtn.style.left = (yesRect.right - rowRect.left + 10) + "px";
+  noBtn.style.top = yesBtn.offsetTop + "px";
+};
+
+/* Move No button randomly inside btnRow */
+function moveNoButton() {
+  const maxX = btnRow.clientWidth - noBtn.offsetWidth;
+  const maxY = btnRow.clientHeight - noBtn.offsetHeight;
+  const x = Math.random() * maxX;
+  const y = Math.random() * maxY;
+  noBtn.style.left = x + "px";
+  noBtn.style.top = y + "px";
+}
+
+/* Desktop hover behavior */
+noBtn.addEventListener("mouseenter", () => {
+  noBtn.classList.add("walking");
+  if (!runInterval) runInterval = setInterval(moveNoButton, 120);
+});
+
+noBtn.addEventListener("mouseleave", () => {
+  noBtn.classList.remove("walking");
+  clearInterval(runInterval);
+  runInterval = null;
+});
+
+/* Mobile touch support */
+function startRunning() {
+  noBtn.classList.add("walking");
+  if (!runInterval) runInterval = setInterval(moveNoButton, 120);
+}
+
+function stopRunning() {
+  noBtn.classList.remove("walking");
+  clearInterval(runInterval);
+  runInterval = null;
+}
+
+noBtn.addEventListener("touchstart", (e) => {
+  e.preventDefault();
+  startRunning();
+  moveNoButton();
+}, { passive: false });
+
+noBtn.addEventListener("touchmove", (e) => {
+  e.preventDefault();
+  moveNoButton();
+}, { passive: false });
+
+noBtn.addEventListener("touchend", stopRunning);
+
+/* Never allow No to be clicked */
+noBtn.addEventListener("click", (e) => {
+  e.preventDefault();
+  moveNoButton();
+});
+
+/* Falling confetti */
+function drop(symbol) {
+  const item = document.createElement("div");
+  item.className = "falling";
+  item.textContent = symbol;
+  item.style.left = Math.random() * (window.innerWidth - 30) + "px";
+  item.style.fontSize = (16 + Math.random() * 20) + "px";
+  item.style.animationDuration = (2 + Math.random() * 2) + "s";
+  document.body.appendChild(item);
+  item.addEventListener("animationend", () => item.remove());
+}
+
+/* Yes click */
+yesBtn.addEventListener("click", () => {
+  message.textContent = "YAYYYYYY 💖";
+
+  if (confettiInterval) return;
+
+  confettiInterval = setInterval(() => {
+    const symbols = ["💖","🎉","✨","🎊","💘","💝","🎀"];
+    for (let i = 0; i < 6; i++) {
+      drop(symbols[Math.floor(Math.random() * symbols.length)]);
+    }
+  }, 150);
+});
+
+/* Hover message for Yes button */
+function isCursorFullyInsideButton(e, button) {
+  const rect = button.getBoundingClientRect();
+  return (
+    e.clientX > rect.left &&
+    e.clientX < rect.right &&
+    e.clientY > rect.top &&
+    e.clientY < rect.bottom
+  );
+}
+
+document.addEventListener("mousemove", (e) => {
+  if (isCursorFullyInsideButton(e, yesBtn)) {
+    hoverMessage.textContent =
+      "Come on yes! You're almost there! All you have to do is click it...";
+  } else {
+    hoverMessage.textContent = "";
+  }
+});
+</script>
+
+</body>
+</html>
